@@ -1,0 +1,13 @@
+{
+  "name": "the-missing-spare-part",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A hyperlocal industrial spare-parts discovery, request and procurement platform",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "npm --prefix client run build",
+    "start": "NODE_ENV=production node server/src/index.js",
+    "seed": "node server/src/seed.js",
+    "test:api": "node server/tests/api.test.js"
+  }
+}

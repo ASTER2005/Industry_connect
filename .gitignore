@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+client/node_modules/
+server/node_modules/
+
+# Build output
+client/dist/
+
+# Runtime SQLite database & uploaded files
+server/data/
+server/uploads/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# Environment & OS files
+.env
+.env.*
+.DS_Store
+*.log
