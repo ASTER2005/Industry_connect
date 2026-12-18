@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, HashRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import Navbar from './components/Navbar.jsx';
 import LandingPage from './pages/LandingPage.jsx';
@@ -138,11 +138,12 @@ function AppShell() {
 }
 
 export default function App() {
+  const Router = import.meta.env.MODE === 'live' ? HashRouter : BrowserRouter;
   return (
-    <BrowserRouter>
+    <Router>
       <AuthProvider>
         <AppShell />
       </AuthProvider>
-    </BrowserRouter>
+    </Router>
   );
 }

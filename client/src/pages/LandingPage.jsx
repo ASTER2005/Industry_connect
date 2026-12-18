@@ -1,17 +1,27 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
+  ArrowRight,
+  ArrowUpRight,
+  BadgeCheck,
+  Check,
+  Clock3,
+  Factory,
+  MapPin,
+  PackageCheck,
   Search,
   ShieldCheck,
-  Clock,
-  FileSpreadsheet,
-  ArrowRight,
-  Factory,
   Wrench,
-  PackageCheck,
-  AlertTriangle,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
+
+const trustSignals = [
+  { title: 'Business identity', detail: 'Verification status shown clearly' },
+  { title: 'Part condition', detail: 'New, used, repaired, or unknown' },
+  { title: 'Stock freshness', detail: 'See when availability was confirmed' },
+  { title: 'Match confidence', detail: 'Exact identifiers kept distinct' },
+  { title: 'Provenance evidence', detail: 'Documents and references surfaced' },
+];
 
 export default function LandingPage() {
   const { user, meta } = useAuth();
@@ -28,194 +38,145 @@ export default function LandingPage() {
   };
 
   return (
-    <div className="space-y-12 pb-16">
-      {/* Hero & Search */}
-      <section className="border-b border-slate-200 bg-gradient-to-br from-[#0f2942] via-[#133554] to-[#1b466d] text-white">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-16">
-          <div className="max-w-3xl">
-            <p className="inline-flex items-center gap-2 rounded-full border border-amber-400/40 bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-200">
-              Pilot Industrial Ecosystem · Peenya &amp; Bengaluru Industrial Clusters
+    <div className="landing-page">
+      <section className="landing-hero">
+        <div className="landing-hero__grid" aria-hidden="true" />
+        <div className="landing-shell landing-hero__inner">
+          <div className="landing-copy">
+            <div className="landing-eyebrow"><span /> PEENYA · BENGALURU INDUSTRIAL NETWORK</div>
+            <h1>Keep production<br /><em>moving.</em></h1>
+            <p className="landing-lede">
+              Find industrial spare parts from nearby suppliers, confirm what is actually on the shelf, and move from
+              urgent need to a clear conversation.
             </p>
-            <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl">
-              Find the right, available spare part nearby—before downtime compounds.
-            </h1>
-            <p className="mt-4 text-base text-slate-200 sm:text-lg">
-              The Missing Spare Part connects factories, industrial dealers, and repair workshops across a local
-              cluster. Search verified local stock, submit urgent line-down requests, confirm live availability, and
-              reserve quantities with full evidence transparency.
-            </p>
-          </div>
 
-          <search className="mt-8 max-w-4xl">
-            <form
-              onSubmit={handleQuickSearch}
-              className="flex flex-col gap-3 rounded-xl border border-white/15 bg-white p-3 text-slate-900 shadow-xl sm:flex-row sm:items-end"
-            >
-              <div className="flex-1">
-                <label htmlFor="hero-search-q" className="block text-xs font-bold uppercase tracking-wide text-slate-600">
-                  Part name, OEM part number, or machine model
-                </label>
+            <form className="landing-search" onSubmit={handleQuickSearch}>
+              <label className="landing-search__query">
+                <span>PART, OEM NUMBER OR MACHINE</span>
                 <input
-                  id="hero-search-q"
                   type="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="e.g., 6205-2RSH, Parker RE06, Siemens 5.5 kW, Kirloskar pump..."
-                  className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 px-3 text-sm text-slate-900"
+                  placeholder="Try 6205-2RSH or a machine model"
+                  aria-label="Part name, OEM part number, or machine model"
                 />
-              </div>
-
-              <div className="sm:w-64">
-                <label htmlFor="hero-search-pin" className="block text-xs font-bold uppercase tracking-wide text-slate-600">
-                  Your industrial area / PIN
-                </label>
-                <select
-                  id="hero-search-pin"
-                  value={pinCode}
-                  onChange={(e) => setPinCode(e.target.value)}
-                  className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900"
-                >
+              </label>
+              <label className="landing-search__area">
+                <span><MapPin size={13} aria-hidden="true" /> INDUSTRIAL AREA</span>
+                <select value={pinCode} onChange={(e) => setPinCode(e.target.value)} aria-label="Industrial area or PIN">
                   {(meta.pinAreas || []).map((p) => (
-                    <option key={p.pinCode} value={p.pinCode}>
-                      {p.pinCode} — {p.area}
-                    </option>
+                    <option key={p.pinCode} value={p.pinCode}>{p.pinCode} · {p.area}</option>
                   ))}
                 </select>
-              </div>
-
-              <button
-                type="submit"
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#1d4ed8] px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-800"
-              >
-                <Search className="h-4 w-4" aria-hidden="true" />
-                Search Stock
+              </label>
+              <button type="submit" className="landing-search__button" aria-label="Search stock">
+                <Search size={19} aria-hidden="true" /><span>Find stock</span>
               </button>
             </form>
-          </search>
 
-          <div className="mt-6 flex flex-wrap items-center gap-3 text-sm">
-            {!user ? (
-              <>
-                <Link
-                  to="/register"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2.5 font-bold text-slate-950 hover:bg-amber-400"
-                >
-                  Register Your Factory or Shop
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-                <Link
-                  to="/login"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/30 bg-white/10 px-4 py-2.5 font-semibold text-white hover:bg-white/20"
-                >
-                  Sign In / Try Pilot Demo Accounts
-                </Link>
-              </>
-            ) : (
-              <Link
-                to="/requests/new"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2.5 font-bold text-slate-950 hover:bg-amber-400"
-              >
-                Post Urgent Spare-Part Request
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            )}
+            <div className="landing-hero__actions">
+              {!user ? (
+                <>
+                  <Link to="/register" className="landing-primary-link">Register your business <ArrowRight size={16} /></Link>
+                  <Link to="/login" className="landing-secondary-link">Sign in or try the pilot</Link>
+                </>
+              ) : (
+                <Link to="/requests/new" className="landing-primary-link">Post a part request <ArrowRight size={16} /></Link>
+              )}
+              <span className="landing-location-note"><span className="landing-live-dot" /> Local-first sourcing</span>
+            </div>
+          </div>
+
+          <div className="landing-visual" aria-label="A preview of the marketplace's supplier trust and stock confirmation signals">
+            <div className="landing-visual__orbit landing-visual__orbit--outer" />
+            <div className="landing-visual__orbit landing-visual__orbit--inner" />
+            <div className="landing-visual__crosshair" aria-hidden="true">+</div>
+            <div className="landing-part-mark" aria-hidden="true">
+              <div className="landing-part-mark__ring"><div className="landing-part-mark__core"><Wrench size={39} strokeWidth={1.4} /></div></div>
+              <span>INDUSTRIAL<br />SUPPLY</span>
+            </div>
+            <div className="landing-signal landing-signal--top">
+              <span className="landing-signal__icon"><BadgeCheck size={17} /></span>
+              <span><b>Verified business</b><small>Identity status visible</small></span>
+              <Check className="landing-signal__check" size={15} />
+            </div>
+            <div className="landing-signal landing-signal--bottom">
+              <span className="landing-signal__icon landing-signal__icon--amber"><Clock3 size={17} /></span>
+              <span><b>Stock confirmation</b><small>Timestamp shown on listings</small></span>
+              <ArrowUpRight className="landing-signal__check" size={15} />
+            </div>
+            <div className="landing-visual__caption">A clearer view of local industrial supply.</div>
+          </div>
+        </div>
+        <div className="landing-hero__foot"><span>BUILT FOR THE PEOPLE WHO KEEP INDUSTRY RUNNING</span><span>01 — LOCAL DISCOVERY</span></div>
+      </section>
+
+      <section className="landing-trust-band" aria-label="Marketplace trust information">
+        <div className="landing-shell landing-trust-band__inner">
+          <div className="landing-trust-band__intro"><ShieldCheck size={20} /><span>BUY WITH<br />BETTER CONTEXT</span></div>
+          {trustSignals.map((item, index) => (
+            <div className="landing-trust-item" key={item.title}>
+              <span className="landing-trust-item__number">0{index + 1}</span>
+              <div><b>{item.title}</b><small>{item.detail}</small></div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="landing-shell landing-approach">
+        <div className="landing-section-heading">
+          <p className="landing-kicker">LESS GUESSWORK. BETTER HANDOFFS.</p>
+          <h2>From a part number<br />to a supplier conversation.</h2>
+        </div>
+        <div className="landing-steps">
+          <article className="landing-step">
+            <span className="landing-step__index">01</span>
+            <div className="landing-step__icon"><Search size={20} /></div>
+            <h3>Search the local network</h3>
+            <p>Look up OEM numbers, specifications, and machine references across nearby public listings.</p>
+            <Link to="/search">Explore available parts <ArrowRight size={15} /></Link>
+          </article>
+          <article className="landing-step">
+            <span className="landing-step__index">02</span>
+            <div className="landing-step__icon"><PackageCheck size={20} /></div>
+            <h3>Check the details</h3>
+            <p>Review condition, match confidence, evidence references, and the supplier's stock confirmation.</p>
+            <span className="landing-step__note">Clear listing information</span>
+          </article>
+          <article className="landing-step">
+            <span className="landing-step__index">03</span>
+            <div className="landing-step__icon"><ArrowUpRight size={20} /></div>
+            <h3>Agree before reserving</h3>
+            <p>Ask questions, confirm quantity and terms, then reserve stock through the enquiry workflow.</p>
+            <span className="landing-step__note">Supplier-confirmed availability</span>
+          </article>
+        </div>
+      </section>
+
+      <section className="landing-roles">
+        <div className="landing-shell landing-roles__inner">
+          <div className="landing-section-heading landing-section-heading--light">
+            <p className="landing-kicker">ONE NETWORK, DIFFERENT OPERATIONS</p>
+            <h2>Made for the whole<br />maintenance supply chain.</h2>
+            <p>Factories, dealers, and repair workshops can take part as buyers, suppliers, or both.</p>
+          </div>
+          <div className="landing-role-list">
+            <div className="landing-role"><span><Factory size={20} /></span><div><b>Factories & maintenance teams</b><p>Find parts, post urgent requirements, and track supplier replies.</p></div><ArrowUpRight size={18} /></div>
+            <div className="landing-role"><span><PackageCheck size={20} /></span><div><b>Industrial dealers</b><p>Publish available stock, confirm shelf counts, and respond to enquiries.</p></div><ArrowUpRight size={18} /></div>
+            <div className="landing-role"><span><Wrench size={20} /></span><div><b>Repair workshops</b><p>Describe refurbished parts with repair history and known condition details.</p></div><ArrowUpRight size={18} /></div>
           </div>
         </div>
       </section>
 
-      {/* Core Principles & 5 Trust Dimensions */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="mb-6">
-          <h2 className="text-2xl font-bold text-slate-900">Built for industrial accountability, not guesswork</h2>
-          <p className="mt-1 text-sm text-slate-600">
-            Every listing clearly separates business identity, provenance evidence, physical condition, technical match
-            confidence, and stock confirmation timestamps.
-          </p>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-3">
-          <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
-              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <h3 className="mt-3 text-base font-bold text-slate-900">Trust Over Appearance</h3>
-            <p className="mt-1.5 text-sm text-slate-600">
-              Unknown manufacturers or part numbers are explicitly marked. Similar listings are labeled{' '}
-              <strong>Suggested Match</strong>—never claimed compatible from text alone.
-            </p>
-          </article>
-
-          <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
-              <Clock className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <h3 className="mt-3 text-base font-bold text-slate-900">Human Confirmation &amp; Atomic Hold</h3>
-            <p className="mt-1.5 text-sm text-slate-600">
-              Suppliers explicitly confirm quantity, condition, and price before accepting. Accepted enquiries
-              atomically reserve stock with timed expiry to prevent double-selling.
-            </p>
-          </article>
-
-          <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-50 text-amber-700">
-              <FileSpreadsheet className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <h3 className="mt-3 text-base font-bold text-slate-900">Low-Friction Inventory &amp; Privacy</h3>
-            <p className="mt-1.5 text-sm text-slate-600">
-              Import messy spreadsheets with row-level preview, expose surplus selectively via Request-Only visibility,
-              and protect exact street addresses until an enquiry is accepted.
-            </p>
-          </article>
-        </div>
+      <section className="landing-shell landing-bottom-cta">
+        <div className="landing-bottom-cta__mark"><Check size={20} /></div>
+        <div><p className="landing-kicker">A MORE INFORMED FIRST STEP</p><h2>Find the part. Verify the details. Keep work moving.</h2></div>
+        <Link to={user ? '/search' : '/register'}>{user ? 'Search parts' : 'Join the network'} <ArrowRight size={16} /></Link>
       </section>
 
-      {/* How it works across roles */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
-          <h2 className="text-xl font-bold text-slate-900">How the ecosystem works</h2>
-          <div className="mt-6 grid gap-6 md:grid-cols-3">
-            <div>
-              <div className="flex items-center gap-2 text-sm font-bold text-blue-800">
-                <Factory className="h-4 w-4" aria-hidden="true" />
-                <span>1. Factory Buyers &amp; Maintenance</span>
-              </div>
-              <p className="mt-2 text-sm text-slate-600">
-                Search by OEM part number, dimensions, or machine model; filter by area proximity; send normal or urgent
-                enquiries; track reservations through pickup and completion.
-              </p>
-            </div>
-            <div>
-              <div className="flex items-center gap-2 text-sm font-bold text-emerald-800">
-                <PackageCheck className="h-4 w-4" aria-hidden="true" />
-                <span>2. Dealers &amp; Surplus Factories</span>
-              </div>
-              <p className="mt-2 text-sm text-slate-600">
-                List selected surplus or dealer stock manually or via CSV/XLSX import, confirm shelf counts with one
-                click, and turn idle inventory into working capital.
-              </p>
-            </div>
-            <div>
-              <div className="flex items-center gap-2 text-sm font-bold text-indigo-800">
-                <Wrench className="h-4 w-4" aria-hidden="true" />
-                <span>3. Repair Workshops</span>
-              </div>
-              <p className="mt-2 text-sm text-slate-600">
-                Offer refurbished motors, cylinders, and valves transparently with repair history, test bench evidence,
-                known defects, and workshop warranty terms.
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-6 flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-950">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-            <p>
-              <strong>Platform Scope &amp; Safety Notice:</strong> The Missing Spare Part facilitates discovery,
-              enquiries, and stock reservations. It does not process payments, certify part authenticity, or replace
-              qualified engineering inspection for safety-critical components.
-            </p>
-          </div>
-        </div>
-      </section>
+      <div className="landing-shell landing-disclaimer">
+        The platform supports discovery, enquiries, and stock reservations. It does not process payments or certify part authenticity; safety-critical components require qualified engineering review.
+      </div>
     </div>
   );
 }

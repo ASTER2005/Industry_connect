@@ -8,6 +8,8 @@ import {
   LogOut,
   CheckCheck,
   Shield,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { formatRelativeTime } from '../lib/api.js';
@@ -30,6 +32,24 @@ export default function Navbar() {
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem('msp_theme') || 'light';
+    } catch {
+      return 'light';
+    }
+  });
+
+  React.useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem('msp_theme', theme);
+    } catch {
+      // Keep the selected theme for this session when storage is unavailable.
+    }
+  }, [theme]);
+
+  const toggleTheme = () => setTheme((current) => (current === 'dark' ? 'light' : 'dark'));
 
   const navItems = [
     { to: '/search', label: 'Search Parts', show: true },
@@ -56,7 +76,7 @@ export default function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-800 bg-[#0f2942] text-white shadow-sm">
+    <header className="sticky top-0 z-40 border border-slate-800 bg-[#0f2942] text-white shadow-sm">
       <a href="#main-content" className="skip-link">
         Skip to main content
       </a>
@@ -101,6 +121,20 @@ export default function Navbar() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            className="theme-toggle"
+            onClick={toggleTheme}
+            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+            aria-pressed={theme === 'dark'}
+            title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+          >
+            <span className="theme-toggle__icons" aria-hidden="true">
+              <Sun size={15} />
+              <Moon size={14} />
+              <i className={theme === 'dark' ? 'theme-toggle__thumb theme-toggle__thumb--dark' : 'theme-toggle__thumb'} />
+            </span>
+          </button>
           {user ? (
             <>
               <div className="relative">

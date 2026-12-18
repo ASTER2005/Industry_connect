@@ -5,6 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
+    // Vite dev mode uses 5173; VS Code Live Server uses 5500 for the built site.
     port: 5173,
     proxy: {
       '/api': {

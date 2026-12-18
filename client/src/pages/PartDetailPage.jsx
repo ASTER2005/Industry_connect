@@ -11,7 +11,7 @@ import {
   Lock,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
-import { apiFetch, formatRelativeTime } from '../lib/api.js';
+import { apiFetch, formatRelativeTime, resolveApiAssetUrl } from '../lib/api.js';
 import ModalDialog from '../components/ModalDialog.jsx';
 import SupplierActionsPanel from '../components/SupplierActionsPanel.jsx';
 import {
@@ -261,8 +261,8 @@ export default function PartDetailPage() {
                 <h2 className="text-base font-bold text-slate-900">Part &amp; Label Photos</h2>
                 <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {listing.photos.map((url, idx) => (
-                    <a key={idx} href={url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-lg border border-slate-200">
-                      <img src={url} alt={`${listing.title} reference ${idx + 1}`} className="h-32 w-full object-cover" />
+                    <a key={idx} href={resolveApiAssetUrl(url)} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-lg border border-slate-200">
+                      <img src={resolveApiAssetUrl(url)} alt={`${listing.title} reference ${idx + 1}`} className="h-32 w-full object-cover" />
                     </a>
                   ))}
                 </div>

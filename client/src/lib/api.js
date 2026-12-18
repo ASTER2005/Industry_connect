@@ -1,4 +1,10 @@
 const TOKEN_KEY = 'msp_auth_token';
+export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+
+export function resolveApiAssetUrl(url) {
+  if (!url || /^(?:[a-z]+:)?\/\//i.test(url) || url.startsWith('data:')) return url;
+  return `${API_BASE_URL}${url.startsWith('/') ? '' : '/'}${url}`;
+}
 
 export function getStoredToken() {
   try {
@@ -27,7 +33,7 @@ export async function apiFetch(endpoint, { method = 'GET', body, formData, heade
     finalHeaders['Content-Type'] = 'application/json';
   }
 
-  const res = await fetch(`/api${endpoint}`, {
+  const res = await fetch(`${API_BASE_URL}/api${endpoint}`, {
     method,
     headers: finalHeaders,
     body: formData || (body !== undefined ? JSON.stringify(body) : undefined),

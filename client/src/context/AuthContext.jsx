@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
-import { apiFetch, getStoredToken, setStoredToken } from '../lib/api.js';
+import { API_BASE_URL, apiFetch, getStoredToken, setStoredToken } from '../lib/api.js';
 
 const AuthContext = createContext(null);
 
@@ -85,7 +85,7 @@ export function AuthProvider({ children }) {
       return () => clearInterval(timer);
     }
 
-    const socket = io('/', {
+    const socket = io(API_BASE_URL || '/', {
       auth: { token },
       transports: ['websocket', 'polling'],
       reconnectionAttempts: 3,
