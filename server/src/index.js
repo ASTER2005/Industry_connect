@@ -26,6 +26,7 @@ import enquiryRoutes from './routes/enquiries.js';
 import uploadRoutes, { UPLOADS_DIR } from './routes/uploads.js';
 import notificationRoutes from './routes/notifications.js';
 import adminRoutes from './routes/admin.js';
+import supportRoutes from './routes/support.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 4000);
@@ -66,6 +67,7 @@ export function createApp() {
   app.use('/api', uploadRoutes);
   app.use('/api', notificationRoutes);
   app.use('/api', adminRoutes);
+  app.use('/api', supportRoutes);
 
   // Serve production Vite build if present
   const clientDist = path.resolve(__dirname, '../../client/dist');

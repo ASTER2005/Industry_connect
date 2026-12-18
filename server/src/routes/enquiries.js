@@ -1,8 +1,8 @@
 import crypto from 'node:crypto';
 import express from 'express';
 import { db, parseJson, withTransaction } from '../db.js';
-import { DEFAULT_RESERVATION_HOURS, PART_CONDITIONS, PRICE_BASES } from '../constants.js';
-import { requireAuth, hasBuyerRole, hasSupplierRole } from '../utils/auth.js';
+import { DEFAULT_RESERVATION_HOURS, PART_CONDITIONS, PRICE_BASES, URGENCY_LEVELS } from '../constants.js';
+import { requireAuth, hasBuyerRole, hasSupplierRole, buildSupplierDisclosure } from '../utils/auth.js';
 import { recordAuditEvent } from '../utils/audit.js';
 import { emitToOrganisation, notifyOrganisationUsers } from '../utils/notifications.js';
 import { expireOverdueReservations } from '../utils/reservations.js';
@@ -64,24 +64,31 @@ function enrichEnquiry(enq, viewerOrgId, isAdmin = false) {
         }
       : null,
     supplierOrganisation: supplierOrg
-      ? {
-          id: supplierOrg.id,
-          displayName: supplierOrg.displayName,
-          businessType: supplierOrg.businessType,
-          industrialArea: supplierOrg.industrialArea,
-          pinCode: supplierOrg.pinCode,
-          operatingHours: supplierOrg.operatingHours,
-          verificationStatus: supplierOrg.verificationStatus,
-          avgResponseMinutes: supplierOrg.avgResponseMinutes,
-          ...(isSupplier || discloseParties
-            ? {
-                address: supplierOrg.address,
-                contactPerson: supplierOrg.contactPerson,
-                phone: supplierOrg.phone,
-                email: supplierOrg.email,
-              }
-            : {}),
-        }
+      ? (() => {
+          const disclosure = buildSupplierDisclosure(supplierOrg, {
+            includeExactAddress: isSupplier || discloseParties,
+          });
+          return {
+            id: supplierOrg.id,
+            displayName: supplierOrg.displayName,
+            businessType: supplierOrg.businessType,
+            industrialArea: supplierOrg.industrialArea,
+            pinCode: supplierOrg.pinCode,
+            operatingHours: supplierOrg.operatingHours,
+            verificationStatus: supplierOrg.verificationStatus,
+            avgResponseMinutes: supplierOrg.avgResponseMinutes,
+            optionalContactChannels: disclosure.optionalContactChannels,
+            locationDirections: disclosure.locationDirections,
+            ...(isSupplier || discloseParties
+              ? {
+                  address: supplierOrg.address,
+                  contactPerson: supplierOrg.contactPerson,
+                  phone: supplierOrg.phone,
+                  email: supplierOrg.email,
+                }
+              : {}),
+          };
+        })()
       : null,
     reservation: reservation || null,
     transaction: transaction || null,
@@ -187,7 +194,8 @@ router.post('/enquiries', requireAuth, (req, res) => {
 
   const now = new Date().toISOString();
   const id = `enq_${crypto.randomUUID().slice(0, 10)}`;
-  const validUrgency = urgency === 'Urgent' ? 'Urgent' : 'Normal';
+  const validUrgency = URGENCY_LEVELS.includes(urgency) ? urgency : 'Normal';
+  const isPriorityUrgency = validUrgency === 'Urgent' || validUrgency === 'Critical';
 
   withTransaction(() => {
     db.prepare(`
@@ -227,12 +235,12 @@ router.post('/enquiries', requireAuth, (req, res) => {
   });
 
   notifyOrganisationUsers(listing.supplierOrganisationId, {
-    type: validUrgency === 'Urgent' ? 'urgent_enquiry_received' : 'enquiry_received',
-    title: `${validUrgency === 'Urgent' ? 'URGENT ' : ''}Enquiry for ${listing.title}`,
+    type: isPriorityUrgency ? 'urgent_enquiry_received' : 'enquiry_received',
+    title: `${isPriorityUrgency ? `${validUrgency.toUpperCase()} ` : ''}Enquiry for ${listing.title}`,
     body: `${req.auth.organisation.displayName} (${req.auth.organisation.industrialArea}) requested ${qty} ${listing.unit}. Confirm stock, condition and price before accepting.`,
     referenceType: 'Enquiry',
     referenceId: id,
-    isUrgent: validUrgency === 'Urgent',
+    isUrgent: isPriorityUrgency,
   });
 
   emitToOrganisation(listing.supplierOrganisationId, 'enquiry:updated', { enquiryId: id, status: 'Enquiry Sent' });
@@ -324,6 +332,7 @@ router.post('/enquiries/:id/respond', requireAuth, (req, res) => {
     confirmedPrice,
     confirmedPriceBasis = 'Fixed',
     confirmedTerms = '',
+    fulfilmentOption = 'Pickup at Supplier Premises',
     reservationHours = DEFAULT_RESERVATION_HOURS,
   } = req.body || {};
 
@@ -484,7 +493,7 @@ router.post('/enquiries/:id/respond', requireAuth, (req, res) => {
       db.prepare(`
         UPDATE enquiries SET
           confirmedQuantity = ?, confirmedCondition = ?, confirmedPrice = ?, confirmedPriceBasis = ?,
-          confirmedTerms = ?, responseMessage = ?, status = 'Reserved', addressDisclosed = 1,
+          confirmedTerms = ?, fulfilmentOption = ?, responseMessage = ?, status = 'Reserved', addressDisclosed = 1,
           respondedAt = COALESCE(respondedAt, ?), firstResponseSeconds = ?, updatedAt = ?
         WHERE id = ?
       `).run(
@@ -493,6 +502,7 @@ router.post('/enquiries/:id/respond', requireAuth, (req, res) => {
         priceNum,
         basis,
         String(confirmedTerms || '').trim(),
+        String(fulfilmentOption || 'Pickup at Supplier Premises').trim(),
         String(responseMessage || `Confirmed ${qty} ${freshListing.unit} (${confirmedCondition}) reserved for ${hours}h.`).trim(),
         now,
         firstRespSec,
@@ -503,8 +513,8 @@ router.post('/enquiries/:id/respond', requireAuth, (req, res) => {
       db.prepare(`
         INSERT INTO transactions (
           id, enquiryId, buyerOrganisationId, supplierOrganisationId,
-          agreedQuantity, agreedPrice, agreedTerms, fulfilmentStatus, createdAt, updatedAt
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'Reserved', ?, ?)
+          agreedQuantity, agreedPrice, agreedTerms, fulfilmentOption, fulfilmentStatus, createdAt, updatedAt
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Reserved', ?, ?)
       `).run(
         transactionId,
         enq.id,
@@ -513,6 +523,7 @@ router.post('/enquiries/:id/respond', requireAuth, (req, res) => {
         qty,
         priceNum,
         String(confirmedTerms || `${basis}${priceNum !== null ? ` ₹${priceNum}` : ''}`).trim(),
+        String(fulfilmentOption || 'Pickup at Supplier Premises').trim(),
         now,
         now
       );
@@ -525,7 +536,7 @@ router.post('/enquiries/:id/respond', requireAuth, (req, res) => {
         enq.id,
         req.auth.user.id,
         req.auth.organisation.id,
-        `Accepted & reserved ${qty} ${freshListing.unit} | Condition: ${confirmedCondition} | Price: ${priceNum !== null ? `₹${priceNum}` : 'Quote'} (${basis}) | Hold until: ${new Date(expiresAt).toLocaleString()}. ${confirmedTerms ? `Terms: ${confirmedTerms}` : ''}`.trim(),
+        `Accepted & reserved ${qty} ${freshListing.unit} | Condition: ${confirmedCondition} | Price: ${priceNum !== null ? `₹${priceNum}` : 'Quote'} (${basis}) | Fulfilment: ${fulfilmentOption} | Hold until: ${new Date(expiresAt).toLocaleString()}. ${confirmedTerms ? `Terms: ${confirmedTerms}` : ''}`.trim(),
         now
       );
 

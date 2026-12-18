@@ -51,9 +51,13 @@ export function RequestsListPage() {
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    {r.urgency === 'Urgent' ? (
-                      <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-950">
-                        <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" /> URGENT
+                    {(r.urgency === 'Urgent' || r.urgency === 'Critical') ? (
+                      <span
+                        className={`inline-flex items-center gap-1 rounded px-2.5 py-0.5 text-xs font-bold ${
+                          r.urgency === 'Critical' ? 'bg-red-100 text-red-900' : 'bg-amber-100 text-amber-950'
+                        }`}
+                      >
+                        <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" /> {r.urgency.toUpperCase()}
                       </span>
                     ) : (
                       <span className="rounded bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
@@ -308,6 +312,7 @@ export function CreateRequestPage() {
                 onChange={(e) => setForm({ ...form, urgency: e.target.value })}
                 className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
               >
+                <option value="Critical">Critical (Line Down / Emergency)</option>
                 <option value="Urgent">Urgent (Notify Matching Suppliers)</option>
                 <option value="Normal">Normal</option>
               </select>

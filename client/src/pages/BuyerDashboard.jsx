@@ -119,9 +119,13 @@ export default function BuyerDashboard() {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="flex items-center gap-2">
-                          {req.urgency === 'Urgent' && (
-                            <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-950">
-                              <AlertTriangle className="h-3 w-3" aria-hidden="true" /> URGENT
+                          {(req.urgency === 'Urgent' || req.urgency === 'Critical') && (
+                            <span
+                              className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-bold ${
+                                req.urgency === 'Critical' ? 'bg-red-100 text-red-900' : 'bg-amber-100 text-amber-950'
+                              }`}
+                            >
+                              <AlertTriangle className="h-3 w-3" aria-hidden="true" /> {req.urgency.toUpperCase()}
                             </span>
                           )}
                           <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">

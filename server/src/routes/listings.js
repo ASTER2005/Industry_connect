@@ -9,7 +9,7 @@ import {
   PART_UNITS,
   PRICE_BASES,
 } from '../constants.js';
-import { optionalAuth, requireAuth, hasSupplierRole } from '../utils/auth.js';
+import { optionalAuth, requireAuth, hasSupplierRole, buildSupplierDisclosure } from '../utils/auth.js';
 import {
   isListingStockStale,
   resolvePinCoordinates,
@@ -25,7 +25,7 @@ const uploadMem = multer({
   limits: { fileSize: 5 * 1024 * 1024 },
 });
 
-function formatListingRow(row, orgRow, evidenceRows = []) {
+function formatListingRow(row, orgRow, evidenceRows = [], { includeExactAddress = false } = {}) {
   const specs = parseJson(row.specifications, {});
   const crossRefs = parseJson(row.crossReferences, []);
   const photos = parseJson(row.photos, []);
@@ -36,6 +36,7 @@ function formatListingRow(row, orgRow, evidenceRows = []) {
   const isUnknownPartNumber = partNumber.toLowerCase() === 'unknown';
   const isStale = isListingStockStale(row, orgRow);
   const availableQuantity = Math.max(0, (row.quantity || 0) - (row.reservedQuantity || 0));
+  const disclosure = orgRow ? buildSupplierDisclosure(orgRow, { includeExactAddress }) : { optionalContactChannels: null, locationDirections: null };
 
   const approvedDocs = evidenceRows.filter((d) => d.reviewStatus === 'Approved').length;
   const totalDocs = evidenceRows.length;
@@ -98,6 +99,8 @@ function formatListingRow(row, orgRow, evidenceRows = []) {
           fulfilledCount: orgRow.fulfilledCount,
           latitude: orgRow.latitude,
           longitude: orgRow.longitude,
+          optionalContactChannels: disclosure.optionalContactChannels,
+          locationDirections: disclosure.locationDirections,
         }
       : null,
   };
@@ -191,7 +194,10 @@ router.get('/listings', optionalAuth, (req, res) => {
              o.verificationStatus AS orgVerificationStatus, o.verificationScope AS orgVerificationScope,
              o.verifiedAt AS orgVerifiedAt, o.avgResponseMinutes AS orgAvgResponseMinutes,
              o.fulfilledCount AS orgFulfilledCount, o.latitude AS orgLatitude, o.longitude AS orgLongitude,
-             o.staleThresholdDays AS orgStaleThresholdDays, o.accountStatus AS orgAccountStatus
+             o.staleThresholdDays AS orgStaleThresholdDays, o.accountStatus AS orgAccountStatus,
+             o.address AS orgAddress, o.email AS orgEmail, o.phone AS orgPhone,
+             o.emailVerified AS orgEmailVerified, o.phoneVerified AS orgPhoneVerified,
+             o.contactSettings AS orgContactSettings
       FROM spare_part_listings l
       JOIN organisations o ON o.id = l.supplierOrganisationId
       WHERE l.status IN ('Active', 'Needs Reconfirmation')
@@ -224,6 +230,12 @@ router.get('/listings', optionalAuth, (req, res) => {
       latitude: row.orgLatitude,
       longitude: row.orgLongitude,
       staleThresholdDays: row.orgStaleThresholdDays,
+      address: row.orgAddress,
+      email: row.orgEmail,
+      phone: row.orgPhone,
+      emailVerified: row.orgEmailVerified,
+      phoneVerified: row.orgPhoneVerified,
+      contactSettings: row.orgContactSettings,
     };
 
     if (category && row.category !== category) continue;
@@ -629,8 +641,6 @@ router.get('/listings/:id', optionalAuth, (req, res) => {
     .prepare('SELECT * FROM evidence_documents WHERE listingId = ? ORDER BY createdAt DESC')
     .all(row.id);
 
-  const formatted = formatListingRow(row, orgRow, evidence);
-
   // Check if exact address can be disclosed (only owner, admin, or buyer with accepted enquiry)
   let addressDisclosed = isOwner || isAdmin;
   if (!addressDisclosed && viewerOrgId) {
@@ -643,6 +653,8 @@ router.get('/listings/:id', optionalAuth, (req, res) => {
       .get(row.supplierOrganisationId, viewerOrgId);
     if (enq) addressDisclosed = true;
   }
+
+  const formatted = formatListingRow(row, orgRow, evidence, { includeExactAddress: addressDisclosed });
 
   if (addressDisclosed && formatted.supplier) {
     formatted.supplier.address = orgRow.address;

@@ -15,6 +15,7 @@ import {
 import { useAuth } from '../context/AuthContext.jsx';
 import { apiFetch, formatCountdown, formatRelativeTime } from '../lib/api.js';
 import ModalDialog from '../components/ModalDialog.jsx';
+import SupplierActionsPanel from '../components/SupplierActionsPanel.jsx';
 
 const STEP_ORDER = [
   'Enquiry Sent',
@@ -95,9 +96,13 @@ export function EnquiriesListPage() {
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    {enq.urgency === 'Urgent' && (
-                      <span className="rounded bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-950">
-                        URGENT
+                    {(enq.urgency === 'Urgent' || enq.urgency === 'Critical') && (
+                      <span
+                        className={`rounded px-2 py-0.5 text-[11px] font-bold ${
+                          enq.urgency === 'Critical' ? 'bg-red-100 text-red-900' : 'bg-amber-100 text-amber-950'
+                        }`}
+                      >
+                        {enq.urgency.toUpperCase()}
                       </span>
                     )}
                     <span
@@ -160,6 +165,7 @@ export function EnquiryDetailPage() {
     confirmedCondition: 'New',
     confirmedPrice: '',
     confirmedPriceBasis: 'Fixed',
+    fulfilmentOption: 'Pickup at Supplier Premises',
     confirmedTerms: '',
     reservationHours: 24,
     responseMessage: '',
@@ -372,8 +378,14 @@ export function EnquiryDetailPage() {
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              {enquiry.urgency === 'Urgent' && (
-                <span className="rounded bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-950">URGENT</span>
+              {(enquiry.urgency === 'Urgent' || enquiry.urgency === 'Critical') && (
+                <span
+                  className={`rounded px-2.5 py-0.5 text-xs font-bold ${
+                    enquiry.urgency === 'Critical' ? 'bg-red-100 text-red-900' : 'bg-amber-100 text-amber-950'
+                  }`}
+                >
+                  {enquiry.urgency.toUpperCase()}
+                </span>
               )}
               <span className="rounded bg-slate-900 px-2.5 py-0.5 text-xs font-bold text-white">{enquiry.status}</span>
               <span className="font-mono text-xs text-slate-500">{enquiry.id}</span>
@@ -603,26 +615,21 @@ export function EnquiryDetailPage() {
                 )}
               </div>
 
-              <div className="rounded-lg border border-slate-200 p-3">
-                <div className="font-bold text-slate-900">Supplier: {enquiry.supplierOrganisation?.displayName}</div>
-                <div className="text-slate-600">
-                  {enquiry.supplierOrganisation?.industrialArea} (PIN {enquiry.supplierOrganisation?.pinCode})
-                </div>
-                {enquiry.addressDisclosed && enquiry.supplierOrganisation?.address ? (
-                  <div className="mt-1.5 rounded bg-emerald-50 p-2 text-emerald-950">
-                    <div className="flex items-center gap-1 font-bold">
-                      <MapPin className="h-3.5 w-3.5" aria-hidden="true" /> Disclosed Pickup Address
+              <div className="rounded-lg border border-slate-200 p-3 space-y-2">
+                <div>
+                  <div className="font-bold text-slate-900">Supplier: {enquiry.supplierOrganisation?.displayName}</div>
+                  {enquiry.addressDisclosed && enquiry.supplierOrganisation?.address && (
+                    <div className="mt-1 rounded bg-emerald-50 p-2 text-emerald-950">
+                      <div className="flex items-center gap-1 font-bold">
+                        <MapPin className="h-3.5 w-3.5" aria-hidden="true" /> Disclosed Contact
+                      </div>
+                      <p className="mt-0.5">
+                        {enquiry.supplierOrganisation.contactPerson} · {enquiry.supplierOrganisation.phone}
+                      </p>
                     </div>
-                    <p className="mt-0.5">{enquiry.supplierOrganisation.address}</p>
-                    <p className="mt-0.5">
-                      {enquiry.supplierOrganisation.contactPerson} · {enquiry.supplierOrganisation.phone}
-                    </p>
-                  </div>
-                ) : (
-                  <p className="mt-1.5 text-slate-500">
-                    Exact address &amp; direct phone unlock automatically once supplier accepts and reserves stock.
-                  </p>
-                )}
+                  )}
+                </div>
+                <SupplierActionsPanel supplier={enquiry.supplierOrganisation} />
               </div>
             </div>
           </div>
@@ -644,9 +651,15 @@ export function EnquiryDetailPage() {
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-slate-500">Fulfilment:</dt>
+                  <dt className="text-slate-500">Fulfilment Status:</dt>
                   <dd className="font-bold">{enquiry.transaction.fulfilmentStatus}</dd>
                 </div>
+                {enquiry.transaction.fulfilmentOption && (
+                  <div className="flex justify-between">
+                    <dt className="text-slate-500">Fulfilment Option:</dt>
+                    <dd className="font-semibold">{enquiry.transaction.fulfilmentOption}</dd>
+                  </div>
+                )}
                 {enquiry.transaction.agreedTerms && (
                   <div className="border-t border-slate-100 pt-1.5 text-slate-700">
                     <strong>Terms:</strong> {enquiry.transaction.agreedTerms}
@@ -760,6 +773,29 @@ export function EnquiryDetailPage() {
                 className="msp-input mt-1 min-h-11 w-full rounded-lg border border-slate-300 px-3 text-sm"
               />
             </div>
+          </div>
+
+          <div>
+            <label htmlFor="acc-fulfil" className="block text-sm font-semibold text-slate-800">
+              Fulfilment Option *
+            </label>
+            <select
+              id="acc-fulfil"
+              value={acceptForm.fulfilmentOption}
+              onChange={(e) => setAcceptForm({ ...acceptForm, fulfilmentOption: e.target.value })}
+              className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
+            >
+              {(meta.fulfilmentOptions || [
+                'Pickup at Supplier Premises',
+                'Local Courier (Buyer Arranged)',
+                'Supplier Local Dispatch',
+                'Counter Inspection & Cash/UPI/NEFT',
+              ]).map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div>

@@ -349,3 +349,134 @@ test('6. Urgent request alerts private Request-Only stock & full completion + re
   });
   assert.equal(revRes.status, 201);
 });
+
+test('7. FR-17 Contact Us platform support tickets, honeypot & admin queue', async () => {
+  const info = await api('GET', '/support/info');
+  assert.equal(info.status, 200);
+  assert.ok(info.data.support.email);
+  assert.ok(info.data.categories.includes('Technical Issue'));
+
+  // Validation: missing email and phone must fail
+  const bad = await api('POST', '/support/tickets', {
+    body: {
+      fullName: 'Visitor One',
+      category: 'General Question',
+      subject: 'Need help',
+      message: 'Where can I register my factory?',
+    },
+  });
+  assert.equal(bad.status, 400);
+
+  // Honeypot bot drop: returns 201 without persisting into support_tickets
+  const beforeCount = db.prepare('SELECT COUNT(*) AS c FROM support_tickets').get().c;
+  const bot = await api('POST', '/support/tickets', {
+    body: {
+      fullName: 'Bot',
+      email: 'bot@spam.example',
+      category: 'General Question',
+      subject: 'Spam',
+      message: 'Buy cheap links now!!',
+      website: 'http://spam.example',
+    },
+  });
+  assert.equal(bot.status, 201);
+  const afterBotCount = db.prepare('SELECT COUNT(*) AS c FROM support_tickets').get().c;
+  assert.equal(afterBotCount, beforeCount);
+
+  // Valid submission
+  const valid = await api('POST', '/support/tickets', {
+    body: {
+      fullName: 'Prakash Rao',
+      businessName: 'Peenya Tools',
+      email: 'prakash@peenyatools.in',
+      category: 'Technical Issue',
+      subject: 'Cannot upload XLSX file',
+      message: 'Getting validation error on row 3 during inventory import.',
+    },
+  });
+  assert.equal(valid.status, 201);
+  assert.ok(valid.data.ticketNumber.startsWith('MSP-SUP-'));
+
+  // Admin can view & resolve ticket
+  const adminLogin = await api('POST', '/auth/login', {
+    body: { email: 'admin@missingsparepart.in', password: 'PilotDemo#2026' },
+  });
+  const adminToken = adminLogin.data.token;
+  const queue = await api('GET', '/admin/support-tickets', { token: adminToken });
+  assert.equal(queue.status, 200);
+  const created = queue.data.tickets.find((t) => t.ticketNumber === valid.data.ticketNumber);
+  assert.ok(created);
+
+  const resolved = await api('PATCH', `/admin/support-tickets/${created.id}`, {
+    token: adminToken,
+    body: { status: 'Resolved', adminNotes: 'Guided user to CSV template.' },
+  });
+  assert.equal(resolved.status, 200);
+  assert.equal(resolved.data.ticket.status, 'Resolved');
+});
+
+test('8. FR-18/19/20 Critical urgency, contact channel privacy & external directions', async () => {
+  // Public listing for Kaveri (opted-in verified channels + approved destination)
+  const kaveriListing = await api('GET', '/listings/prt_skf_6205');
+  assert.equal(kaveriListing.status, 200);
+  assert.ok(kaveriListing.data.listing.supplier.optionalContactChannels.call);
+  assert.ok(kaveriListing.data.listing.supplier.optionalContactChannels.whatsapp);
+  assert.equal(kaveriListing.data.listing.supplier.locationDirections.hasApprovedDestination, true);
+
+  // Public listing for Shakti (revealContactBeforeAcceptance: false, approveDirectionsBeforeAcceptance: true)
+  const shaktiListing = await api('GET', '/listings/prt_siemens_motor');
+  assert.equal(shaktiListing.status, 200);
+  assert.equal(shaktiListing.data.listing.supplier.optionalContactChannels.call, null);
+  assert.equal(shaktiListing.data.listing.supplier.optionalContactChannels.whatsapp, null);
+  assert.equal(shaktiListing.data.listing.supplier.locationDirections.hasApprovedDestination, true);
+
+  // Public listing for Bharath (no approved destination) -> Get Directions must be hidden
+  const bharathListing = await api('GET', '/listings/prt_omron_sensor');
+  assert.equal(bharathListing.status, 200);
+  assert.equal(bharathListing.data.listing.supplier.locationDirections.hasApprovedDestination, false);
+  assert.equal(bharathListing.data.listing.supplier.locationDirections.approvedDestinationAddress, null);
+
+  // Buyer sends Critical urgency enquiry to Shakti & Shakti accepts with fulfilmentOption -> contact channels unlock
+  const apexLogin = await api('POST', '/auth/login', {
+    body: { email: 'buyer@apexprecision.in', password: 'PilotDemo#2026' },
+  });
+  const shaktiLogin = await api('POST', '/auth/login', {
+    body: { email: 'repairs@shaktielectro.in', password: 'PilotDemo#2026' },
+  });
+
+  const enq = await api('POST', '/enquiries', {
+    token: apexLogin.data.token,
+    body: {
+      listingId: 'prt_siemens_motor',
+      requestedQuantity: 1,
+      urgency: 'Critical',
+      message: 'Critical main compressor motor failure!',
+    },
+  });
+  assert.equal(enq.status, 201);
+  assert.equal(enq.data.enquiry.urgency, 'Critical');
+  assert.equal(enq.data.enquiry.supplierOrganisation.optionalContactChannels.call, null);
+
+  const accept = await api('POST', `/enquiries/${enq.data.enquiry.id}/respond`, {
+    token: shaktiLogin.data.token,
+    body: {
+      action: 'accept',
+      confirmedQuantity: 1,
+      confirmedCondition: 'Refurbished/Repaired',
+      confirmedPrice: 18500,
+      confirmedPriceBasis: 'Negotiable',
+      fulfilmentOption: 'Pickup at Supplier Premises',
+      reservationHours: 12,
+    },
+  });
+  assert.equal(accept.status, 200);
+  assert.equal(accept.data.enquiry.transaction.fulfilmentOption, 'Pickup at Supplier Premises');
+
+  // Re-fetch enquiry as buyer -> verified Call & WhatsApp channels are now disclosed
+  const buyerView = await api('GET', `/enquiries/${enq.data.enquiry.id}`, {
+    token: apexLogin.data.token,
+  });
+  assert.equal(buyerView.status, 200);
+  assert.ok(buyerView.data.enquiry.supplierOrganisation.optionalContactChannels.call);
+  assert.ok(buyerView.data.enquiry.supplierOrganisation.optionalContactChannels.whatsapp);
+});

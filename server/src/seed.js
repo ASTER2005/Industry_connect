@@ -12,6 +12,7 @@ export function seedDatabase({ force = false } = {}) {
 
   if (force) {
     db.exec(`
+      DELETE FROM support_tickets;
       DELETE FROM audit_events;
       DELETE FROM reviews;
       DELETE FROM reports;
@@ -61,6 +62,15 @@ export function seedDatabase({ force = false } = {}) {
       avgResponseMinutes: 22,
       totalResponses: 6,
       fulfilledCount: 4,
+      contactSettings: JSON.stringify({
+        allowCall: false,
+        allowEmail: false,
+        allowWhatsApp: false,
+        whatsappNumber: '',
+        revealContactBeforeAcceptance: false,
+        approveDirectionsBeforeAcceptance: false,
+        approvedDestinationAddress: '',
+      }),
     },
     {
       id: 'org_kaveri',
@@ -88,6 +98,16 @@ export function seedDatabase({ force = false } = {}) {
       avgResponseMinutes: 15,
       totalResponses: 11,
       fulfilledCount: 9,
+      contactSettings: JSON.stringify({
+        allowCall: true,
+        allowEmail: true,
+        allowWhatsApp: true,
+        whatsappNumber: '+919845022334',
+        revealContactBeforeAcceptance: true,
+        approveDirectionsBeforeAcceptance: true,
+        approvedDestinationAddress:
+          'Kaveri Industrial Bearings & Drives LLP, No. 18, Tumkur Road Service Lane, Hegganahalli Cross, Bengaluru 560091',
+      }),
     },
     {
       id: 'org_shakti',
@@ -115,6 +135,16 @@ export function seedDatabase({ force = false } = {}) {
       avgResponseMinutes: 28,
       totalResponses: 5,
       fulfilledCount: 3,
+      contactSettings: JSON.stringify({
+        allowCall: true,
+        allowEmail: false,
+        allowWhatsApp: true,
+        whatsappNumber: '+919845033445',
+        revealContactBeforeAcceptance: false,
+        approveDirectionsBeforeAcceptance: true,
+        approvedDestinationAddress:
+          'Shakti Electro-Mechanical Repairs, Shed B-7, Jalahalli Industrial Estate, Bengaluru 560013',
+      }),
     },
     {
       id: 'org_bharath',
@@ -142,6 +172,15 @@ export function seedDatabase({ force = false } = {}) {
       avgResponseMinutes: 45,
       totalResponses: 2,
       fulfilledCount: 1,
+      contactSettings: JSON.stringify({
+        allowCall: false,
+        allowEmail: false,
+        allowWhatsApp: false,
+        whatsappNumber: '',
+        revealContactBeforeAcceptance: false,
+        approveDirectionsBeforeAcceptance: false,
+        approvedDestinationAddress: '',
+      }),
     },
     {
       id: 'org_admin',
@@ -169,6 +208,15 @@ export function seedDatabase({ force = false } = {}) {
       avgResponseMinutes: null,
       totalResponses: 0,
       fulfilledCount: 0,
+      contactSettings: JSON.stringify({
+        allowCall: false,
+        allowEmail: false,
+        allowWhatsApp: false,
+        whatsappNumber: '',
+        revealContactBeforeAcceptance: false,
+        approveDirectionsBeforeAcceptance: false,
+        approvedDestinationAddress: '',
+      }),
     },
   ];
 
@@ -178,8 +226,8 @@ export function seedDatabase({ force = false } = {}) {
       emailVerified, phoneVerified, address, industrialArea, pinCode, latitude, longitude,
       operatingHours, verificationStatus, verificationScope, verificationNotes, verifiedAt, verifiedBy,
       capabilities, accountStatus, avgResponseMinutes, totalResponses, fulfilledCount, staleThresholdDays,
-      createdAt, updatedAt
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Active', ?, ?, ?, 7, ?, ?)
+      contactSettings, createdAt, updatedAt
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Active', ?, ?, ?, 7, ?, ?, ?)
   `);
 
   for (const o of orgs) {
@@ -187,7 +235,7 @@ export function seedDatabase({ force = false } = {}) {
       o.id, o.legalName, o.displayName, o.businessType, o.gstin, o.contactPerson, o.email, o.phone,
       o.emailVerified, o.phoneVerified, o.address, o.industrialArea, o.pinCode, o.lat, o.lng,
       o.operatingHours, o.verificationStatus, o.verificationScope, o.verificationNotes, o.verifiedAt, o.verifiedBy,
-      o.capabilities, o.avgResponseMinutes, o.totalResponses, o.fulfilledCount, daysAgo(20), iso(-5)
+      o.capabilities, o.avgResponseMinutes, o.totalResponses, o.fulfilledCount, o.contactSettings, daysAgo(20), iso(-5)
     );
   }
 
@@ -881,6 +929,28 @@ export function seedDatabase({ force = false } = {}) {
     JSON.stringify({ reservedQuantity: 0 }),
     JSON.stringify({ reservedQuantity: 4, enquiryId: 'enq_reserved_6205' }),
     iso(-95)
+  );
+
+  // 10. Sample Support Ticket
+  db.prepare(`
+    INSERT INTO support_tickets (
+      id, ticketNumber, userId, organisationId, fullName, businessName, email, phone,
+      category, subject, message, status, createdAt, updatedAt
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Open', ?, ?)
+  `).run(
+    'tkt_seed_1',
+    'MSP-SUP-20261217-1042',
+    'usr_bharath_ops',
+    'org_bharath',
+    'Anitha Deshmukh',
+    'Bharath Auto Components',
+    'ops@bharathauto.in',
+    '+91-9845044556',
+    'Account/Login Help',
+    'Verification status follow-up for Peenya North plant',
+    'We uploaded our Udyam and GST certificate two days ago. Requesting review before our weekend maintenance shutdown.',
+    daysAgo(1),
+    daysAgo(1)
   );
 
   return { seeded: true, organisations: orgs.length, listings: listings.length };

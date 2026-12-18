@@ -53,8 +53,66 @@ export function sanitizeUser(row) {
   };
 }
 
+export const DEFAULT_CONTACT_SETTINGS = {
+  allowCall: false,
+  allowEmail: false,
+  allowWhatsApp: false,
+  whatsappNumber: '',
+  revealContactBeforeAcceptance: false,
+  approveDirectionsBeforeAcceptance: false,
+  approvedDestinationAddress: '',
+};
+
+export function parseContactSettings(raw) {
+  const parsed = parseJson(raw, {});
+  return {
+    ...DEFAULT_CONTACT_SETTINGS,
+    ...(typeof parsed === 'object' && parsed !== null ? parsed : {}),
+  };
+}
+
+export function buildSupplierDisclosure(orgRow, { includeExactAddress = false } = {}) {
+  if (!orgRow) return { optionalContactChannels: null, locationDirections: null };
+  const cs = parseContactSettings(orgRow.contactSettings);
+  const canShowContact = includeExactAddress || Boolean(cs.revealContactBeforeAcceptance);
+  const phoneDigits = String(cs.whatsappNumber || orgRow.phone || '').replace(/[^\d]/g, '');
+
+  const optionalContactChannels = {
+    call: canShowContact && cs.allowCall && Boolean(orgRow.phoneVerified) && Boolean(orgRow.phone)
+      ? { enabled: true, phone: orgRow.phone, verified: true }
+      : null,
+    email: canShowContact && cs.allowEmail && Boolean(orgRow.emailVerified) && Boolean(orgRow.email)
+      ? { enabled: true, email: orgRow.email, verified: true }
+      : null,
+    whatsapp:
+      canShowContact && cs.allowWhatsApp && Boolean(orgRow.phoneVerified) && phoneDigits.length >= 8
+        ? { enabled: true, whatsappNumber: cs.whatsappNumber || orgRow.phone, whatsappDigits: phoneDigits, verified: true }
+        : null,
+    privacyMode: canShowContact ? 'disclosed' : 'enquiry_first',
+  };
+
+  // External Google Maps Directions (Section 3): only when supplier provided an approved destination
+  // AND privacy allows (either opted-in before acceptance OR enquiry was accepted)
+  const rawApprovedAddr = String(cs.approvedDestinationAddress || '').trim();
+  const effectiveDest = rawApprovedAddr || (includeExactAddress ? String(orgRow.address || '').trim() : '');
+  const directionsAllowed =
+    Boolean(effectiveDest) && (includeExactAddress || Boolean(cs.approveDirectionsBeforeAcceptance));
+
+  const locationDirections = {
+    hasApprovedDestination: directionsAllowed,
+    approvedDestinationAddress: directionsAllowed ? effectiveDest : null,
+    areaLabel: `${orgRow.industrialArea} (PIN ${orgRow.pinCode})`,
+    providerName: 'Google Maps',
+  };
+
+  return { optionalContactChannels, locationDirections };
+}
+
 export function sanitizeOrganisation(row, { includeExactAddress = false } = {}) {
   if (!row) return null;
+  const contactSettings = parseContactSettings(row.contactSettings);
+  const { optionalContactChannels, locationDirections } = buildSupplierDisclosure(row, { includeExactAddress });
+
   const base = {
     id: row.id,
     legalName: row.legalName,
@@ -82,6 +140,9 @@ export function sanitizeOrganisation(row, { includeExactAddress = false } = {}) 
     totalResponses: row.totalResponses,
     fulfilledCount: row.fulfilledCount,
     staleThresholdDays: row.staleThresholdDays,
+    contactSettings: includeExactAddress ? contactSettings : undefined,
+    optionalContactChannels,
+    locationDirections,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };

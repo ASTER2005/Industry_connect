@@ -286,6 +286,26 @@ export function initSchema() {
       timestamp TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS support_tickets (
+      id TEXT PRIMARY KEY,
+      ticketNumber TEXT NOT NULL UNIQUE,
+      userId TEXT,
+      organisationId TEXT,
+      fullName TEXT NOT NULL,
+      businessName TEXT DEFAULT '',
+      email TEXT DEFAULT '',
+      phone TEXT DEFAULT '',
+      category TEXT NOT NULL,
+      subject TEXT NOT NULL,
+      message TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'Open',
+      adminNotes TEXT DEFAULT '',
+      assignedTo TEXT DEFAULT '',
+      resolvedAt TEXT,
+      createdAt TEXT NOT NULL,
+      updatedAt TEXT NOT NULL
+    );
+
     CREATE INDEX IF NOT EXISTS idx_listings_supplier ON spare_part_listings(supplierOrganisationId);
     CREATE INDEX IF NOT EXISTS idx_listings_category ON spare_part_listings(category);
     CREATE INDEX IF NOT EXISTS idx_listings_partNumber ON spare_part_listings(partNumber);
@@ -296,7 +316,24 @@ export function initSchema() {
     CREATE INDEX IF NOT EXISTS idx_reservations_status_exp ON reservations(status, expiresAt);
     CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(recipientUserId, readAt);
     CREATE INDEX IF NOT EXISTS idx_audit_entity ON audit_events(entityType, entityId);
+    CREATE INDEX IF NOT EXISTS idx_support_status ON support_tickets(status, createdAt);
   `);
+
+  // Safe idempotent column migrations for existing pilot databases
+  const ensureColumn = (table, column, definition) => {
+    const cols = db.prepare(`PRAGMA table_info(${table})`).all();
+    if (!cols.some((c) => c.name === column)) {
+      db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+    }
+  };
+
+  ensureColumn(
+    'organisations',
+    'contactSettings',
+    `TEXT NOT NULL DEFAULT '{"allowCall":false,"allowEmail":false,"allowWhatsApp":false,"whatsappNumber":"","revealContactBeforeAcceptance":false,"approveDirectionsBeforeAcceptance":false,"approvedDestinationAddress":""}'`
+  );
+  ensureColumn('enquiries', 'fulfilmentOption', `TEXT DEFAULT ''`);
+  ensureColumn('transactions', 'fulfilmentOption', `TEXT DEFAULT ''`);
 }
 
 export function withTransaction(fn) {

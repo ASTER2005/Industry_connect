@@ -40,6 +40,7 @@ export default function Navbar() {
     { to: '/enquiries', label: 'Enquiries', show: Boolean(user) },
     { to: '/profile', label: 'Business Profile', show: Boolean(user) },
     { to: '/admin', label: 'Admin Console', show: Boolean(user && isAdmin) },
+    { to: '/contact', label: 'Contact Us', show: true },
   ].filter((item) => item.show);
 
   const isCurrent = (to) =>

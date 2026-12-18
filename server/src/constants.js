@@ -100,3 +100,31 @@ export const PIN_COORDINATES = {
 export const DEFAULT_STALE_STOCK_DAYS = 7;
 export const DEFAULT_RESERVATION_HOURS = 24;
 export const NO_RESPONSE_REMINDER_MINUTES = 120;
+
+export const URGENCY_LEVELS = ['Normal', 'Urgent', 'Critical'];
+
+export const FULFILMENT_OPTIONS = [
+  'Pickup at Supplier Premises',
+  'Local Courier (Buyer Arranged)',
+  'Supplier Local Dispatch',
+  'Counter Inspection & Cash/UPI/NEFT',
+];
+
+export const SUPPORT_CATEGORIES = [
+  'General Question',
+  'Account/Login Help',
+  'Technical Issue',
+  'Report a Listing/User',
+  'Complaint',
+  'Partnership',
+];
+
+export const PLATFORM_SUPPORT_INFO = {
+  email: 'support@missingsparepart.in',
+  phone: '+91-80-40001000',
+  operatingHours: 'Mon–Sat, 08:30–19:30 IST',
+  responseSla: 'Within 4 business hours for account/technical support',
+  privacyNotice:
+    'Your contact details are used solely to respond to your support request and are routed only to authorised platform support staff. Private administrator contact details are never exposed.',
+};
+

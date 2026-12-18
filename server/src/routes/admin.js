@@ -71,6 +71,7 @@ router.get('/admin/overview', requireAuth, requireRole('admin'), (_req, res) => 
   const activeListings = db.prepare("SELECT COUNT(*) AS c FROM spare_part_listings WHERE status = 'Active'").get().c;
   const staleListings = db.prepare("SELECT COUNT(*) AS c FROM spare_part_listings WHERE status = 'Needs Reconfirmation'").get().c;
   const openReports = db.prepare("SELECT COUNT(*) AS c FROM reports WHERE status IN ('Open', 'Under Review')").get().c;
+  const openSupportTickets = db.prepare("SELECT COUNT(*) AS c FROM support_tickets WHERE status IN ('Open', 'In Progress')").get().c;
   const totalRequests = db.prepare('SELECT COUNT(*) AS c FROM spare_part_requests').get().c;
   const fulfilledRequests = db.prepare("SELECT COUNT(*) AS c FROM spare_part_requests WHERE status = 'Fulfilled'").get().c;
   const totalEnquiries = db.prepare('SELECT COUNT(*) AS c FROM enquiries').get().c;
@@ -111,6 +112,7 @@ router.get('/admin/overview', requireAuth, requireRole('admin'), (_req, res) => 
       activeListings,
       staleListings,
       openReports,
+      openSupportTickets,
       totalRequests,
       fulfilledRequests,
       totalEnquiries,

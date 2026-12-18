@@ -12,6 +12,7 @@ export default function AdminConsolePage() {
   const [reports, setReports] = useState([]);
   const [accounts, setAccounts] = useState([]);
   const [listings, setListings] = useState([]);
+  const [supportTickets, setSupportTickets] = useState([]);
   const [auditEvents, setAuditEvents] = useState([]);
   const [auditEntityFilter, setAuditEntityFilter] = useState('');
   const [loading, setLoading] = useState(true);
@@ -19,12 +20,13 @@ export default function AdminConsolePage() {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [ov, ver, rep, acc, lst, aud] = await Promise.all([
+      const [ov, ver, rep, acc, lst, tkt, aud] = await Promise.all([
         apiFetch('/admin/overview'),
         apiFetch('/admin/verifications'),
         apiFetch('/admin/reports'),
         apiFetch('/admin/accounts'),
         apiFetch('/admin/listings'),
+        apiFetch('/admin/support-tickets'),
         apiFetch(`/admin/audit-events${auditEntityFilter ? `?entityType=${auditEntityFilter}` : ''}`),
       ]);
       setOverview(ov);
@@ -32,6 +34,7 @@ export default function AdminConsolePage() {
       setReports(rep.reports || []);
       setAccounts(acc.accounts || []);
       setListings(lst.listings || []);
+      setSupportTickets(tkt.tickets || []);
       setAuditEvents(aud.events || []);
     } finally {
       setLoading(false);
@@ -116,6 +119,19 @@ export default function AdminConsolePage() {
     }
   };
 
+  const handleUpdateTicket = async (ticketId, status, adminNotes) => {
+    try {
+      await apiFetch(`/admin/support-tickets/${ticketId}`, {
+        method: 'PATCH',
+        body: { status, adminNotes },
+      });
+      announce(`Support ticket updated to ${status}.`, 'success');
+      loadAll();
+    } catch (err) {
+      announce(err.message, 'error');
+    }
+  };
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -145,6 +161,7 @@ export default function AdminConsolePage() {
           ['overview', 'Overview & Pilot Metrics'],
           ['verifications', `Verification Queue (${overview?.counts?.pendingVerifications ?? 0})`],
           ['reports', `Reports & Disputes (${overview?.counts?.openReports ?? 0})`],
+          ['support', `Support Queue (${overview?.counts?.openSupportTickets ?? 0})`],
           ['accounts', 'Accounts & Listings'],
           ['audit', 'Immutable Audit Trail'],
         ].map(([key, label]) => (
@@ -351,6 +368,67 @@ export default function AdminConsolePage() {
                       </button>
                     </div>
                   )}
+                </div>
+              </article>
+            ))
+          )}
+        </div>
+      ) : tab === 'support' ? (
+        <div className="mt-6 space-y-4">
+          {supportTickets.length === 0 ? (
+            <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+              No support tickets submitted yet.
+            </div>
+          ) : (
+            supportTickets.map((t) => (
+              <article key={t.id} className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+                <div className="flex flex-col justify-between gap-4 lg:flex-row">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <code className="rounded bg-blue-50 px-2 py-0.5 font-mono text-xs font-bold text-blue-900">
+                        {t.ticketNumber}
+                      </code>
+                      <span className="rounded bg-slate-900 px-2 py-0.5 text-xs font-bold text-white">{t.status}</span>
+                      <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
+                        {t.category}
+                      </span>
+                    </div>
+                    <h2 className="mt-2 text-base font-bold text-slate-900">{t.subject}</h2>
+                    <p className="mt-1 text-sm text-slate-700">{t.message}</p>
+                    <p className="mt-1.5 text-xs text-slate-500">
+                      From: <strong>{t.fullName}</strong>
+                      {t.businessName ? ` (${t.businessName})` : ''} · {t.email || 'No email'} ·{' '}
+                      {t.phone || 'No phone'} · {formatRelativeTime(t.createdAt)}
+                    </p>
+                    {t.adminNotes && (
+                      <p className="mt-1.5 rounded bg-emerald-50 px-2.5 py-1 text-xs text-emerald-900">
+                        <strong>Notes:</strong> {t.adminNotes}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    {t.status === 'Open' && (
+                      <button
+                        type="button"
+                        onClick={() => handleUpdateTicket(t.id, 'In Progress', 'Reviewed by Platform Support')}
+                        className="min-h-9 rounded-lg border border-blue-300 bg-blue-50 px-3 text-xs font-bold text-blue-900"
+                      >
+                        Mark In Progress
+                      </button>
+                    )}
+                    {!['Resolved', 'Closed'].includes(t.status) && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleUpdateTicket(t.id, 'Resolved', 'Resolved by platform support team.')
+                        }
+                        className="min-h-9 rounded-lg bg-emerald-700 px-3 text-xs font-bold text-white hover:bg-emerald-800"
+                      >
+                        Mark Resolved
+                      </button>
+                    )}
+                  </div>
                 </div>
               </article>
             ))

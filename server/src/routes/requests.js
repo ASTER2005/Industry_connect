@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import express from 'express';
 import { db, parseJson } from '../db.js';
-import { PART_CATEGORIES, PART_UNITS } from '../constants.js';
+import { PART_CATEGORIES, PART_UNITS, URGENCY_LEVELS } from '../constants.js';
 import { requireAuth, hasBuyerRole, hasSupplierRole } from '../utils/auth.js';
 import { resolvePinCoordinates, scoreListingMatch, isListingStockStale } from '../utils/matching.js';
 import { recordAuditEvent } from '../utils/audit.js';
@@ -191,7 +191,8 @@ router.post('/requests', requireAuth, (req, res) => {
 
   const now = new Date().toISOString();
   const id = `req_${crypto.randomUUID().slice(0, 10)}`;
-  const validUrgency = urgency === 'Urgent' ? 'Urgent' : 'Normal';
+  const validUrgency = URGENCY_LEVELS.includes(urgency) ? urgency : 'Normal';
+  const isPriorityUrgency = validUrgency === 'Urgent' || validUrgency === 'Critical';
 
   db.prepare(`
     INSERT INTO spare_part_requests (
@@ -229,16 +230,16 @@ router.post('/requests', requireAuth, (req, res) => {
     reqRow.status = 'Matched';
   }
 
-  // Automation (Section 9): For urgent requests, find potentially matching suppliers, rate-limit alerts & label match confidence
+  // Automation (Section 9): For Urgent / Critical requests, find potentially matching suppliers, rate-limit alerts & label match confidence
   let suppliersAlerted = 0;
-  if (validUrgency === 'Urgent') {
+  if (isPriorityUrgency) {
     const notifiedOrgs = new Set();
     for (const m of matches.slice(0, 5)) {
       if (notifiedOrgs.has(m.supplierOrganisationId)) continue;
       notifiedOrgs.add(m.supplierOrganisationId);
       notifyOrganisationUsers(m.supplierOrganisationId, {
         type: 'urgent_request_match',
-        title: `URGENT Part Request (${m.matchKind})`,
+        title: `${validUrgency.toUpperCase()} Part Request (${m.matchKind})`,
         body: `Nearby factory in ${industrialArea} urgently needs "${title}" (${qty} ${unit}). Matched against your listing "${m.title}" [${m.matchConfidence}]. Please confirm actual stock before accepting.`,
         referenceType: 'Request',
         referenceId: id,

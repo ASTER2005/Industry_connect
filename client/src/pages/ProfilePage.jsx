@@ -395,6 +395,139 @@ export default function ProfilePage() {
             </div>
           </fieldset>
 
+          {/* Optional Direct Contact Channels & External Google Maps Directions Privacy (FR-19, FR-20) */}
+          <fieldset className="rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-3">
+            <legend className="px-1 text-xs font-bold uppercase text-slate-600">
+              Contact Privacy, Optional Channels &amp; External Directions
+            </legend>
+            <p className="text-xs text-slate-600">
+              Private phone and email details stay hidden by default. Enable optional channels (requires verified
+              phone/email) or approve a destination address for external Google Maps directions.
+            </p>
+
+            <div className="grid gap-2.5 sm:grid-cols-3 text-xs">
+              <label className="inline-flex items-center gap-2 font-medium text-slate-800">
+                <input
+                  type="checkbox"
+                  checked={Boolean(org.contactSettings?.allowCall)}
+                  onChange={(e) =>
+                    setOrg({
+                      ...org,
+                      contactSettings: { ...(org.contactSettings || {}), allowCall: e.target.checked },
+                    })
+                  }
+                  className="h-4 w-4 accent-blue-700"
+                />
+                Allow Call (Phone {org.phoneVerified ? 'Verified' : 'Unverified'})
+              </label>
+              <label className="inline-flex items-center gap-2 font-medium text-slate-800">
+                <input
+                  type="checkbox"
+                  checked={Boolean(org.contactSettings?.allowEmail)}
+                  onChange={(e) =>
+                    setOrg({
+                      ...org,
+                      contactSettings: { ...(org.contactSettings || {}), allowEmail: e.target.checked },
+                    })
+                  }
+                  className="h-4 w-4 accent-blue-700"
+                />
+                Allow Email ({org.emailVerified ? 'Verified' : 'Unverified'})
+              </label>
+              <label className="inline-flex items-center gap-2 font-medium text-slate-800">
+                <input
+                  type="checkbox"
+                  checked={Boolean(org.contactSettings?.allowWhatsApp)}
+                  onChange={(e) =>
+                    setOrg({
+                      ...org,
+                      contactSettings: { ...(org.contactSettings || {}), allowWhatsApp: e.target.checked },
+                    })
+                  }
+                  className="h-4 w-4 accent-blue-700"
+                />
+                Allow WhatsApp ({org.phoneVerified ? 'Phone Verified' : 'Unverified'})
+              </label>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="prof-wa" className="block text-xs font-semibold text-slate-700">
+                  WhatsApp Business Number (optional)
+                </label>
+                <input
+                  id="prof-wa"
+                  value={org.contactSettings?.whatsappNumber || ''}
+                  onChange={(e) =>
+                    setOrg({
+                      ...org,
+                      contactSettings: { ...(org.contactSettings || {}), whatsappNumber: e.target.value },
+                    })
+                  }
+                  placeholder="e.g., +919845022334"
+                  className="mt-1 min-h-9 w-full rounded border border-slate-300 bg-white px-2.5 text-sm"
+                />
+              </div>
+              <div>
+                <label htmlFor="prof-dest" className="block text-xs font-semibold text-slate-700">
+                  Approved Destination Address for Google Maps
+                </label>
+                <input
+                  id="prof-dest"
+                  value={org.contactSettings?.approvedDestinationAddress || ''}
+                  onChange={(e) =>
+                    setOrg({
+                      ...org,
+                      contactSettings: {
+                        ...(org.contactSettings || {}),
+                        approvedDestinationAddress: e.target.value,
+                      },
+                    })
+                  }
+                  placeholder="Leave blank to hide Get Directions until acceptance"
+                  className="mt-1 min-h-9 w-full rounded border border-slate-300 bg-white px-2.5 text-sm"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-5 text-xs">
+              <label className="inline-flex items-center gap-2 font-medium text-slate-800">
+                <input
+                  type="checkbox"
+                  checked={Boolean(org.contactSettings?.revealContactBeforeAcceptance)}
+                  onChange={(e) =>
+                    setOrg({
+                      ...org,
+                      contactSettings: {
+                        ...(org.contactSettings || {}),
+                        revealContactBeforeAcceptance: e.target.checked,
+                      },
+                    })
+                  }
+                  className="h-4 w-4 accent-blue-700"
+                />
+                Show enabled verified contact actions on listings before acceptance
+              </label>
+              <label className="inline-flex items-center gap-2 font-medium text-slate-800">
+                <input
+                  type="checkbox"
+                  checked={Boolean(org.contactSettings?.approveDirectionsBeforeAcceptance)}
+                  onChange={(e) =>
+                    setOrg({
+                      ...org,
+                      contactSettings: {
+                        ...(org.contactSettings || {}),
+                        approveDirectionsBeforeAcceptance: e.target.checked,
+                      },
+                    })
+                  }
+                  className="h-4 w-4 accent-blue-700"
+                />
+                Show external Get Directions link for approved destination on public listings
+              </label>
+            </div>
+          </fieldset>
+
           <button
             type="submit"
             disabled={saving}

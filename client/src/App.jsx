@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import Navbar from './components/Navbar.jsx';
 import LandingPage from './pages/LandingPage.jsx';
@@ -13,6 +13,7 @@ import { EnquiriesListPage, EnquiryDetailPage } from './pages/EnquiriesPage.jsx'
 import InventoryPage from './pages/InventoryPage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
 import AdminConsolePage from './pages/AdminConsolePage.jsx';
+import ContactUsPage from './pages/ContactUsPage.jsx';
 
 function ProtectedRoute({ children, requireAdmin = false }) {
   const { user, loading, isAdmin } = useAuth();
@@ -36,6 +37,7 @@ function AppShell() {
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/search" element={<SearchPage />} />
           <Route path="/parts/:id" element={<PartDetailPage />} />
+          <Route path="/contact" element={<ContactUsPage />} />
 
           <Route
             path="/buyer"
@@ -121,8 +123,15 @@ function AppShell() {
         </Routes>
       </main>
       <footer className="border-t border-slate-200 bg-white py-5 text-center text-xs text-slate-500">
-        The Missing Spare Part · Hyperlocal Industrial Spare-Parts Discovery &amp; Procurement MVP · Listings &amp;
-        matches do not constitute engineering approval or authenticity certification.
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-4 px-4">
+          <span>
+            The Missing Spare Part · Hyperlocal Industrial Spare-Parts Discovery &amp; Procurement MVP · Listings &amp;
+            matches do not constitute engineering approval or authenticity certification.
+          </span>
+          <Link to="/contact" className="font-semibold text-blue-700 hover:underline">
+            Contact Platform Support
+          </Link>
+        </div>
       </footer>
     </div>
   );

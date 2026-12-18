@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Flag,
-  MapPin,
   Send,
   ShieldCheck,
   FileText,
@@ -14,6 +13,7 @@ import {
 import { useAuth } from '../context/AuthContext.jsx';
 import { apiFetch, formatRelativeTime } from '../lib/api.js';
 import ModalDialog from '../components/ModalDialog.jsx';
+import SupplierActionsPanel from '../components/SupplierActionsPanel.jsx';
 import {
   ConditionBadge,
   EvidenceBadge,
@@ -24,6 +24,7 @@ import {
 
 export default function PartDetailPage() {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
   const { user, organisation, isBuyer, announce } = useAuth();
   const navigate = useNavigate();
 
@@ -54,6 +55,15 @@ export default function PartDetailPage() {
       .then((d) => {
         setListing(d.listing);
         setReviews(d.reviews || []);
+        if (searchParams.get('enquire') === '1' && d.listing && user && isBuyer && organisation?.id !== d.listing.supplierOrganisationId) {
+          setEnquiryForm({
+            requestedQuantity: Math.min(1, Math.max(1, d.listing.availableQuantity)),
+            urgency: 'Normal',
+            requiredBy: '',
+            message: `Enquiring about ${d.listing.title} (${d.listing.partNumber}). Please confirm live stock and terms.`,
+          });
+          setEnquiryOpen(true);
+        }
       })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
@@ -407,29 +417,7 @@ export default function PartDetailPage() {
             <div className="mt-2 text-base font-bold text-slate-900">{listing.supplier?.displayName}</div>
             <div className="text-xs text-slate-600">{listing.supplier?.businessType}</div>
 
-            <div className="mt-3 space-y-2 text-xs text-slate-700">
-              <div className="flex items-start gap-2">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
-                <div>
-                  <div>
-                    {listing.supplier?.industrialArea} (PIN {listing.supplier?.pinCode})
-                  </div>
-                  {listing.distanceKm !== null && (
-                    <div className="font-semibold text-blue-800">~{listing.distanceKm} km from your business</div>
-                  )}
-                  {listing.addressDisclosed ? (
-                    <div className="mt-1 rounded border border-emerald-200 bg-emerald-50 p-2 text-emerald-950">
-                      <strong>Disclosed Address:</strong> {listing.supplier.address}
-                      <br />
-                      <strong>Contact:</strong> {listing.supplier.contactPerson} ({listing.supplier.phone})
-                    </div>
-                  ) : (
-                    <div className="mt-1 text-slate-500">
-                      Exact street address &amp; phone remain private until supplier accepts an enquiry.
-                    </div>
-                  )}
-                </div>
-              </div>
+            <div className="mt-3 space-y-3 text-xs text-slate-700">
               <div>
                 <strong>Operating Hours:</strong> {listing.supplier?.operatingHours}
               </div>
@@ -439,6 +427,12 @@ export default function PartDetailPage() {
                 {' · '}
                 <strong>Completed Orders:</strong> {listing.supplier?.fulfilledCount || 0}
               </div>
+              {listing.addressDisclosed && listing.supplier?.address && (
+                <div className="rounded border border-emerald-200 bg-emerald-50 p-2.5 text-emerald-950">
+                  <strong>Disclosed Contact:</strong> {listing.supplier.contactPerson} ({listing.supplier.phone})
+                </div>
+              )}
+              <SupplierActionsPanel supplier={listing.supplier} distanceKm={listing.distanceKm} />
             </div>
           </div>
 
@@ -507,7 +501,8 @@ export default function PartDetailPage() {
                 className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
               >
                 <option value="Normal">Normal</option>
-                <option value="Urgent">Urgent (Line Down / Priority Alert)</option>
+                <option value="Urgent">Urgent (Priority Alert)</option>
+                <option value="Critical">Critical (Line Down / Emergency)</option>
               </select>
             </div>
           </div>

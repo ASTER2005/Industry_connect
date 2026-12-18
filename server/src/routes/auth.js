@@ -13,6 +13,10 @@ import {
   ENQUIRY_STATUSES,
   LISTING_STATUSES,
   PIN_COORDINATES,
+  URGENCY_LEVELS,
+  FULFILMENT_OPTIONS,
+  SUPPORT_CATEGORIES,
+  PLATFORM_SUPPORT_INFO,
 } from '../constants.js';
 import {
   hashPassword,
@@ -40,6 +44,10 @@ router.get('/meta', (_req, res) => {
     verificationStatuses: VERIFICATION_STATUSES,
     enquiryStatuses: ENQUIRY_STATUSES,
     listingStatuses: LISTING_STATUSES,
+    urgencyLevels: URGENCY_LEVELS,
+    fulfilmentOptions: FULFILMENT_OPTIONS,
+    supportCategories: SUPPORT_CATEGORIES,
+    platformSupportInfo: PLATFORM_SUPPORT_INFO,
     pinAreas: Object.entries(PIN_COORDINATES).map(([pinCode, info]) => ({
       pinCode,
       area: info.area,

@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import express from 'express';
 import { db, parseJson } from '../db.js';
 import { BUSINESS_TYPES, PIN_COORDINATES } from '../constants.js';
-import { requireAuth, sanitizeOrganisation, sanitizeUser, hashPassword } from '../utils/auth.js';
+import { requireAuth, sanitizeOrganisation, sanitizeUser, hashPassword, parseContactSettings } from '../utils/auth.js';
 import { resolvePinCoordinates } from '../utils/matching.js';
 import { recordAuditEvent } from '../utils/audit.js';
 import { notifyOrganisationUsers } from '../utils/notifications.js';
@@ -45,7 +45,22 @@ router.patch('/organisations/me', requireAuth, (req, res) => {
     operatingHours = before.operatingHours,
     capabilities,
     staleThresholdDays = before.staleThresholdDays,
+    contactSettings,
   } = req.body || {};
+
+  const prevContactSettings = parseContactSettings(before.contactSettings);
+  const nextContactSettings =
+    contactSettings && typeof contactSettings === 'object'
+      ? {
+          allowCall: Boolean(contactSettings.allowCall),
+          allowEmail: Boolean(contactSettings.allowEmail),
+          allowWhatsApp: Boolean(contactSettings.allowWhatsApp),
+          whatsappNumber: String(contactSettings.whatsappNumber || '').trim(),
+          revealContactBeforeAcceptance: Boolean(contactSettings.revealContactBeforeAcceptance),
+          approveDirectionsBeforeAcceptance: Boolean(contactSettings.approveDirectionsBeforeAcceptance),
+          approvedDestinationAddress: String(contactSettings.approvedDestinationAddress || '').trim(),
+        }
+      : prevContactSettings;
 
   const coords = resolvePinCoordinates(pinCode) || {
     area: industrialArea,
@@ -64,7 +79,7 @@ router.patch('/organisations/me', requireAuth, (req, res) => {
       legalName = ?, displayName = ?, businessType = ?, gstin = ?,
       contactPerson = ?, email = ?, phone = ?, address = ?,
       industrialArea = ?, pinCode = ?, latitude = ?, longitude = ?,
-      operatingHours = ?, capabilities = ?, staleThresholdDays = ?, updatedAt = ?
+      operatingHours = ?, capabilities = ?, staleThresholdDays = ?, contactSettings = ?, updatedAt = ?
     WHERE id = ?
   `).run(
     String(legalName).trim(),
@@ -82,6 +97,7 @@ router.patch('/organisations/me', requireAuth, (req, res) => {
     String(operatingHours).trim(),
     JSON.stringify(validCaps.length ? validCaps : ['buyer']),
     Math.max(1, Math.min(90, Number(staleThresholdDays) || 7)),
+    JSON.stringify(nextContactSettings),
     now,
     orgId
   );
