@@ -5,7 +5,9 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.resolve(__dirname, '../data');
-const DB_PATH = process.env.MSP_DB_PATH || path.join(DATA_DIR, 'msp.sqlite');
+const DB_PATH =
+  process.env.MSP_DB_PATH ||
+  (process.env.VERCEL ? '/tmp/msp.sqlite' : path.join(DATA_DIR, 'msp.sqlite'));
 
 fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
 

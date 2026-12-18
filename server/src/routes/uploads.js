@@ -9,7 +9,9 @@ import { requireAuth } from '../utils/auth.js';
 import { recordAuditEvent } from '../utils/audit.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-export const UPLOADS_DIR = path.resolve(__dirname, '../../uploads');
+export const UPLOADS_DIR = process.env.VERCEL
+  ? '/tmp/uploads'
+  : path.resolve(__dirname, '../../uploads');
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
 const ALLOWED_MIMES = new Set([

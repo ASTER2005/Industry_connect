@@ -34,6 +34,7 @@ const router = express.Router();
 
 router.get('/meta', (_req, res) => {
   res.json({
+    realtimeSupported: !process.env.VERCEL,
     categories: PART_CATEGORIES,
     categoryCriticalAttributes: CATEGORY_CRITICAL_ATTRIBUTES,
     conditions: PART_CONDITIONS,

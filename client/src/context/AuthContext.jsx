@@ -73,14 +73,22 @@ export function AuthProvider({ children }) {
     refreshSession();
   }, [refreshSession]);
 
-  // Real-time Socket.IO connection for notifications and enquiry status updates
+  // Real-time Socket.IO connection when supported; polling fallback on serverless deployments
   useEffect(() => {
     const token = getStoredToken();
     if (!user || !token) return undefined;
 
+    if (meta.realtimeSupported === false) {
+      const timer = setInterval(() => {
+        refreshNotifications();
+      }, 20000);
+      return () => clearInterval(timer);
+    }
+
     const socket = io('/', {
       auth: { token },
       transports: ['websocket', 'polling'],
+      reconnectionAttempts: 3,
     });
 
     socket.on('notification:new', (ntf) => {
@@ -96,7 +104,7 @@ export function AuthProvider({ children }) {
     return () => {
       socket.disconnect();
     };
-  }, [user, announce, refreshNotifications]);
+  }, [user, meta.realtimeSupported, announce, refreshNotifications]);
 
   const login = useCallback(async (email, password) => {
     const data = await apiFetch('/auth/login', {

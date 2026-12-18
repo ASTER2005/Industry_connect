@@ -80,6 +80,12 @@ npm run dev
 npm run test:api
 ```
 
+### Deploy to Vercel
+This repository includes [vercel.json](vercel.json) and [api/index.js](api/index.js) configured to build `client/` (`client/dist`) and serve `/api/*` via a Vercel Serverless Function.
+1. Import `jiyasarkar582-ops/Spare-Parts-Platform` into Vercel (`Framework Preset: Other` or auto-detected via `vercel.json`), or deploy with the Vercel CLI (`vercel --prod`).
+2. Set environment variable `MSP_JWT_SECRET` in Vercel Project Settings.
+3. Note: In Vercel Serverless mode (`VERCEL=1`), SQLite writes to `/tmp/msp.sqlite` (auto-seeded on cold start, ephemeral across instances) and notifications fall back to polling instead of WebSockets.
+
 ## Pilot Demo Accounts
 All seeded demo accounts use password `PilotDemo#2026` (one-click sign-in buttons are available on `/login`):
 - `buyer@apexprecision.in` — *Apex Precision Manufacturing* (`buyer`, `factory_supplier`, Verified)
